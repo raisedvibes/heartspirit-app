@@ -26,21 +26,18 @@ type Props = {
   season: Season
   year: number
   reminder: SeasonalReminder | null
-  suggestedScheduledAt: string | null
   onSave: (input: ReminderSaveInput) => void
   onCancel: () => void
 }
 
-export function ReminderEditor({ season, year, reminder, suggestedScheduledAt, onSave, onCancel }: Props) {
+export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Props) {
   const ids = useId()
   const messageId = `${ids}-message`
   const counterId = `${ids}-counter`
   const scheduleId = `${ids}-schedule`
 
   const [message, setMessage] = useState(reminder?.message ?? "")
-  const [scheduleLocal, setScheduleLocal] = useState(
-    utcIsoToPtLocal(reminder?.scheduled_at ?? suggestedScheduledAt)
-  )
+  const [scheduleLocal, setScheduleLocal] = useState(utcIsoToPtLocal(reminder?.scheduled_at ?? null))
   const [error, setError] = useState<string | null>(null)
 
   const charCount = countReminderChars(message)
@@ -121,8 +118,7 @@ export function ReminderEditor({ season, year, reminder, suggestedScheduledAt, o
               placeholder="An invitation into a moment of awareness…"
             />
             <p id={`${messageId}-hint`} className="text-xs leading-relaxed text-white/55">
-              Count includes spaces and punctuation. This is the only text in the notification. Devices
-              may shorten long messages in the banner; the full message is shown in the app when tapped.
+              The full message appears in the app when the notification is tapped.
             </p>
           </div>
 

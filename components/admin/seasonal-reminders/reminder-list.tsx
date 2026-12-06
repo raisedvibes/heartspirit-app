@@ -19,7 +19,7 @@ export function ReminderList({ reminders, activeId, onEdit, onDelete }: Props) {
   if (!reminders.length) {
     return (
       <div className={`${GLASS_CARD} p-6 text-center`}>
-        <p className="text-sm text-white/70">No reminders prepared for this season yet.</p>
+        <p className="text-sm text-white/70">No reminders for this season yet.</p>
       </div>
     )
   }

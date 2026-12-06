@@ -19,20 +19,12 @@ export function NotificationPreview({ message }: { message: string }) {
             height={38}
             className="size-9 shrink-0 rounded-lg"
           />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="sr-only">{APP_NAME}</span>
-              <span aria-hidden="true" className="text-[13px] font-semibold text-white/90">
-                {APP_NAME}
-              </span>
-              <span className="text-xs text-white/55">now</span>
-            </div>
-            <p
-              className={`text-sm leading-snug text-pretty break-words ${isPlaceholder ? "text-white/45 italic" : "text-white"}`}
-            >
-              {text}
-            </p>
-          </div>
+          <p
+            className={`min-w-0 flex-1 text-sm leading-snug text-pretty break-words ${isPlaceholder ? "text-white/45 italic" : "text-white"}`}
+          >
+            {text}
+          </p>
+          <span className="shrink-0 text-xs text-white/55">now</span>
         </div>
       </div>
 
@@ -52,11 +44,6 @@ export function NotificationPreview({ message }: { message: string }) {
           </p>
         </div>
       </div>
-
-      <p className="text-xs leading-relaxed text-white/55">
-        No title is sent. The app name and icon are shown by the device. Long messages may be
-        shortened in the banner; tapping opens the app, which shows the full message.
-      </p>
     </div>
   )
 }

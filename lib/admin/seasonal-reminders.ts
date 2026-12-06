@@ -1,7 +1,4 @@
-export const SEASONAL_REMINDERS_PER_SEASON = 6
-export const SEASONAL_REMINDER_INTERVAL_DAYS = 14
 export const PACIFIC_TIME_ZONE = "America/Los_Angeles"
-export const DEFAULT_SEND_TIME_PT = "09:00"
 
 export const SEASONS = ["spring", "summer", "autumn", "winter"] as const
 export type Season = (typeof SEASONS)[number]
@@ -157,55 +154,3 @@ export function getSeasonForDate(date: Date): { season: Season; year: number } {
   }
   return { season: "winter", year: year - 1 }
 }
-
-/** Suggested send slots: one every two weeks from the season start, at the default PT time. */
-export function getSuggestedSlots(season: Season, year: number): string[] {
-  const { start } = getSeasonWindow(season, year)
-  const startLocal = utcIsoToPtLocal(start).slice(0, 10)
-  const [y, m, d] = startLocal.split("-").map(Number)
-  return Array.from({ length: SEASONAL_REMINDERS_PER_SEASON }, (_, i) => {
-    const day = new Date(Date.UTC(y, m - 1, d + i * SEASONAL_REMINDER_INTERVAL_DAYS))
-    const local = `${day.toISOString().slice(0, 10)}T${DEFAULT_SEND_TIME_PT}`
-    return ptLocalToUtcIso(local)!
-  })
-}
-
-/* ---------- TEMPORARY DATA ----------
- * Placeholder reminders used until the admin API and Supabase table exist.
- * Remove TEMP_SEASONAL_REMINDERS once /api/admin/seasonal-reminders/list is connected.
- */
-function tempReminder(
-  id: string,
-  season: Season,
-  year: number,
-  ptLocal: string | null,
-  message: string,
-  status: SeasonalReminderStatus,
-  failure_reason: string | null = null
-): SeasonalReminder {
-  const scheduled_at = ptLocal ? ptLocalToUtcIso(ptLocal) : null
-  return {
-    id: `temp-${id}`,
-    season,
-    year,
-    message,
-    scheduled_at,
-    status,
-    sent_at: status === "sent" ? scheduled_at : null,
-    failure_reason,
-    created_at: "2026-09-01T16:00:00.000Z",
-    updated_at: "2026-09-01T16:00:00.000Z",
-  }
-}
-
-export const TEMP_SEASONAL_REMINDERS: SeasonalReminder[] = [
-  tempReminder("a1", "autumn", 2026, "2026-09-22T09:00", "The light is shifting. Pause and notice what is ready to be released.", "sent"),
-  tempReminder("a2", "autumn", 2026, "2026-10-06T09:00", "Take one slow breath. Let it reach all the way down.", "sent"),
-  tempReminder("a3", "autumn", 2026, "2026-10-20T09:00", "Like the trees, you are allowed to let go gently.", "sent"),
-  tempReminder("a4", "autumn", 2026, "2026-11-03T09:00", "Gratitude is a quiet doorway. Step through it for a moment today.", "failed", "Expo push request failed (503)"),
-  tempReminder("a5", "autumn", 2026, "2026-11-17T09:00", "The evenings grow long. Make a little room for stillness.", "sent"),
-  tempReminder("a6", "autumn", 2026, "2026-12-01T09:00", "What is your heart quietly asking of you right now?", "sent"),
-  tempReminder("w1", "winter", 2026, "2026-12-21T09:00", "The longest night holds the return of light. Rest within it.", "scheduled"),
-  tempReminder("w2", "winter", 2026, "2027-01-04T09:00", "A new year begins in stillness. Listen inward.", "scheduled"),
-  tempReminder("w3", "winter", 2026, null, "Warmth begins within. Place a hand on your heart.", "draft"),
-]
