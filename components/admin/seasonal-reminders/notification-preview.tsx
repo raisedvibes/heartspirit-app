@@ -54,8 +54,8 @@ export function NotificationPreview({ message }: { message: string }) {
       </div>
 
       <p className="text-xs leading-relaxed text-white/55">
-        No title is sent. The app name and icon are shown by the device. Tapping opens the app
-        normally, without navigating to a specific section or practice.
+        No title is sent. The app name and icon are shown by the device. Long messages may be
+        shortened in the banner; tapping opens the app, which shows the full message.
       </p>
     </div>
   )

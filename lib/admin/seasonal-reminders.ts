@@ -1,4 +1,3 @@
-export const SEASONAL_REMINDER_MAX_CHARS = 80
 export const SEASONAL_REMINDERS_PER_SEASON = 6
 export const SEASONAL_REMINDER_INTERVAL_DAYS = 14
 export const PACIFIC_TIME_ZONE = "America/Los_Angeles"
@@ -33,13 +32,6 @@ export type SeasonalReminder = {
 /** Counts user-perceived characters (code points), so emoji are not double-counted. */
 export function countReminderChars(value: string): number {
   return Array.from(value).length
-}
-
-export function clampReminderMessage(value: string): string {
-  const chars = Array.from(value)
-  return chars.length > SEASONAL_REMINDER_MAX_CHARS
-    ? chars.slice(0, SEASONAL_REMINDER_MAX_CHARS).join("")
-    : value
 }
 
 export function isReminderEditable(status: SeasonalReminderStatus): boolean {

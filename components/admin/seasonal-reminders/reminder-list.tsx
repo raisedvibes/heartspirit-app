@@ -1,6 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react"
 import {
-  SEASONAL_REMINDER_MAX_CHARS,
   type SeasonalReminder,
   countReminderChars,
   formatPt,
@@ -45,7 +44,7 @@ export function ReminderList({ reminders, activeId, onEdit, onDelete }: Props) {
               <p className="text-pretty break-words text-sm leading-relaxed text-white">{r.message}</p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/50">
                 <span className="font-mono tabular-nums">
-                  {countReminderChars(r.message)}/{SEASONAL_REMINDER_MAX_CHARS}
+                  {countReminderChars(r.message)} characters
                 </span>
                 {r.status === "sent" && r.sent_at && <span>Sent {formatPt(r.sent_at)}</span>}
                 {r.status === "failed" && r.failure_reason && (

@@ -3,11 +3,9 @@
 import { useId, useState } from "react"
 import { CalendarClock, FileText, X } from "lucide-react"
 import {
-  SEASONAL_REMINDER_MAX_CHARS,
   SEASON_LABELS,
   type Season,
   type SeasonalReminder,
-  clampReminderMessage,
   countReminderChars,
   formatPtDate,
   getSeasonWindow,
@@ -44,19 +42,15 @@ export function ReminderEditor({ season, year, reminder, suggestedScheduledAt, o
     utcIsoToPtLocal(reminder?.scheduled_at ?? suggestedScheduledAt)
   )
   const [error, setError] = useState<string | null>(null)
-  const [trimmedNotice, setTrimmedNotice] = useState(false)
 
   const charCount = countReminderChars(message)
-  const atLimit = charCount >= SEASONAL_REMINDER_MAX_CHARS
   const scheduledIso = scheduleLocal ? ptLocalToUtcIso(scheduleLocal) : null
   const outsideSeason = scheduledIso ? !isWithinSeason(scheduledIso, season, year) : false
   const seasonWindow = getSeasonWindow(season, year)
   const seasonName = `${SEASON_LABELS[season]} ${year}`
 
   const handleMessageChange = (value: string) => {
-    const clamped = clampReminderMessage(value)
-    setTrimmedNotice(clamped !== value)
-    setMessage(clamped)
+    setMessage(value)
     setError(null)
   }
 
@@ -64,10 +58,6 @@ export function ReminderEditor({ season, year, reminder, suggestedScheduledAt, o
     const trimmed = message.trim()
     if (!trimmed) {
       setError("Write a message before saving.")
-      return
-    }
-    if (countReminderChars(trimmed) > SEASONAL_REMINDER_MAX_CHARS) {
-      setError(`Message must be ${SEASONAL_REMINDER_MAX_CHARS} characters or fewer.`)
       return
     }
     if (scheduleLocal && !scheduledIso) {
@@ -116,25 +106,23 @@ export function ReminderEditor({ season, year, reminder, suggestedScheduledAt, o
               <span
                 id={counterId}
                 aria-live="polite"
-                className={`font-mono text-xs tabular-nums ${atLimit ? "text-amber-200" : "text-white/60"}`}
+                className="font-mono text-xs tabular-nums text-white/60"
               >
-                {charCount}/{SEASONAL_REMINDER_MAX_CHARS}
-                <span className="sr-only"> characters used</span>
+                {charCount} {charCount === 1 ? "character" : "characters"}
               </span>
             </div>
             <textarea
               id={messageId}
               value={message}
               onChange={(e) => handleMessageChange(e.target.value)}
-              rows={3}
-              aria-describedby={counterId}
-              className={`${FIELD} resize-none py-3 leading-relaxed`}
-              placeholder="A short invitation into a moment of awareness…"
+              rows={4}
+              aria-describedby={`${counterId} ${messageId}-hint`}
+              className={`${FIELD} resize-y py-3 leading-relaxed`}
+              placeholder="An invitation into a moment of awareness…"
             />
-            <p className="text-xs text-white/55">
-              {trimmedNotice
-                ? `Trimmed to ${SEASONAL_REMINDER_MAX_CHARS} characters.`
-                : "Includes spaces and punctuation. This is the only text in the notification."}
+            <p id={`${messageId}-hint`} className="text-xs leading-relaxed text-white/55">
+              Count includes spaces and punctuation. This is the only text in the notification. Devices
+              may shorten long messages in the banner; the full message is shown in the app when tapped.
             </p>
           </div>
 
