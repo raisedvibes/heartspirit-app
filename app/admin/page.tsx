@@ -41,6 +41,10 @@ export default function AdminHome() {
               Home promo
             </Button>
 
+            <Button onClick={() => router.push("/admin/seasonal-reminders")}>
+              Seasonal Reminders
+            </Button>
+
             <Button onClick={() => router.push("/admin/settings")}>
               Admin Settings
             </Button>
