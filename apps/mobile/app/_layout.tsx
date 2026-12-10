@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ActivityIndicator, Image, View } from "react-native"
 import { DarkTheme, DefaultTheme, ThemeProvider, type Theme } from "@react-navigation/native"
 import { Stack } from "expo-router"
@@ -23,6 +23,7 @@ import {
   stopRootAmbientPlayback,
 } from "@/lib/ambientSounds"
 import IntroScreen from "@/components/IntroScreen"
+import { SeasonalReminderOverlay } from "@/components/SeasonalReminderOverlay"
 
 void SplashScreen.preventAutoHideAsync()
 configureGlobalNotificationHandler()
@@ -89,7 +90,7 @@ function AmbientFadeAfterAppEntry({ showIntro }: { showIntro: boolean }) {
   return null
 }
 
-function RootLayoutNav() {
+function RootLayoutNav({ onSeasonalReminder }: { onSeasonalReminder: (message: string) => void }) {
   const { session, loading, pendingPasswordRecovery } = useAuth()
 
   if (loading) {
@@ -106,7 +107,7 @@ function RootLayoutNav() {
   return (
     <>
       <AuthRecoveryHandler />
-      {showMainApp ? <NotificationTapHandler /> : null}
+      {showMainApp ? <NotificationTapHandler onSeasonalReminder={onSeasonalReminder} /> : null}
       <Stack screenOptions={{ contentStyle: { backgroundColor: APP_SURFACE } }}>
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -128,7 +129,14 @@ function RootLayoutNav() {
 
 function RootAppShell() {
   const [showIntro, setShowIntro] = useState(true)
-  const { session, loading } = useAuth()
+  const [seasonalMessage, setSeasonalMessage] = useState<string | null>(null)
+  const { session, loading, pendingPasswordRecovery } = useAuth()
+  const onSeasonalReminder = useCallback((message: string) => setSeasonalMessage(message), [])
+  const dismissSeasonalReminder = useCallback(() => setSeasonalMessage(null), [])
+  const userId = session?.user.id
+  useEffect(() => {
+    if (!userId || pendingPasswordRecovery) setSeasonalMessage(null)
+  }, [userId, pendingPasswordRecovery])
 
   const introTotalMs = session ? INTRO_TOTAL_MS_RETURNING : INTRO_TOTAL_MS_GUEST
 
@@ -137,7 +145,7 @@ function RootAppShell() {
       <RootSessionAmbient />
       <AmbientFadeAfterAppEntry showIntro={showIntro} />
       <View style={{ flex: 1, backgroundColor: APP_SURFACE }}>
-        <RootLayoutNav />
+        <RootLayoutNav onSeasonalReminder={onSeasonalReminder} />
         <StatusBar style="auto" />
         {showIntro ? (
           <IntroScreen
@@ -145,6 +153,9 @@ function RootAppShell() {
             totalDurationMs={introTotalMs}
             onFinish={() => setShowIntro(false)}
           />
+        ) : null}
+        {!showIntro && !loading && session && !pendingPasswordRecovery && seasonalMessage ? (
+          <SeasonalReminderOverlay key={seasonalMessage} message={seasonalMessage} onDismiss={dismissSeasonalReminder} />
         ) : null}
       </View>
     </>
