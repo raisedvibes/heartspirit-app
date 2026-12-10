@@ -16,6 +16,14 @@
     "production": {
       "autoIncrement": true,
       "channel": "production"
+    },
+    "ios-preview": {
+      "distribution": "internal",
+      "channel": "ios-preview",
+      "environment": "preview",
+      "env": {
+        "APP_VARIANT": "ios-preview"
+      }
     }
   },
   "submit": {
