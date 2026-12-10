@@ -52,7 +52,7 @@ export function SeasonalReminderOverlay({ message, onDismiss }: { message: strin
 }
 
 const styles = StyleSheet.create({
-  surface: { flex: 1, backgroundColor: "#0a1410", paddingHorizontal: 32 },
+  surface: { flex: 1, backgroundColor: "#1B361D", paddingHorizontal: 32 },
   outer: { flex: 1, justifyContent: "center" },
   center: { alignItems: "center", width: "100%", maxWidth: 580, alignSelf: "center", gap: 32 },
   scroll: { flexGrow: 1, justifyContent: "center" },
