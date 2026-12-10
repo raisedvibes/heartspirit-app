@@ -26,11 +26,12 @@ type Props = {
   season: Season
   year: number
   reminder: SeasonalReminder | null
+  busy: boolean
   onSave: (input: ReminderSaveInput) => void
   onCancel: () => void
 }
 
-export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Props) {
+export function ReminderEditor({ season, year, reminder, busy, onSave, onCancel }: Props) {
   const ids = useId()
   const messageId = `${ids}-message`
   const counterId = `${ids}-counter`
@@ -85,6 +86,7 @@ export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Pro
         </div>
         <button
           type="button"
+          disabled={busy}
           onClick={onCancel}
           className={`inline-flex items-center justify-center p-2 ${GLASS_BTN}`}
           aria-label="Close editor"
@@ -110,6 +112,7 @@ export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Pro
             </div>
             <textarea
               id={messageId}
+              disabled={busy}
               value={message}
               onChange={(e) => handleMessageChange(e.target.value)}
               rows={4}
@@ -129,6 +132,7 @@ export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Pro
             <input
               id={scheduleId}
               type="datetime-local"
+              disabled={busy}
               value={scheduleLocal}
               onChange={(e) => {
                 setScheduleLocal(e.target.value)
@@ -154,6 +158,7 @@ export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Pro
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              disabled={busy}
               onClick={() => submit("draft")}
               className={`inline-flex items-center gap-2 px-4 py-2 ${GLASS_BTN}`}
             >
@@ -162,6 +167,7 @@ export function ReminderEditor({ season, year, reminder, onSave, onCancel }: Pro
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() => submit("scheduled")}
               className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white/85 px-4 py-2 font-medium text-black transition hover:bg-white"
             >
