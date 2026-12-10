@@ -5,7 +5,8 @@ import { z } from "zod"
 
 export const dynamic = "force-dynamic"
 const table = "seasonal_reminders"
-const editable = ["draft", "scheduled", "failed"]
+// A failed send can have accepted or uncertain deliveries. Never allow a resend of that record.
+const editable = ["draft", "scheduled"]
 const input = z.object({
   season: z.enum(["spring","summer","autumn","winter"]),
   year: z.number().int().min(1).max(9999),
@@ -30,7 +31,22 @@ export async function GET() {
       reminders.push(...(data ?? []))
       if (!data || data.length<500) break
     }
-    return reply({reminders})
+    const totals = new Map<string, { attempted: number; accepted: number; failed: number }>()
+    for (let offset=0;;offset+=500) {
+      const {data,error} = await client.from("push_delivery_attempts")
+        .select("source_id,ticket_status").eq("source","seasonal_reminder")
+        .order("id").range(offset,offset+499)
+      if (error) return failure(error)
+      for (const attempt of data ?? []) {
+        const count = totals.get(attempt.source_id) ?? {attempted:0,accepted:0,failed:0}
+        count.attempted++
+        if (attempt.ticket_status === "ok") count.accepted++
+        if (attempt.ticket_status === "error") count.failed++
+        totals.set(attempt.source_id,count)
+      }
+      if (!data || data.length<500) break
+    }
+    return reply({reminders:reminders.map(r=>({...r,delivery:totals.get(r.id) ?? null}))})
   } catch (error) { return failure(error) }
 }
 
