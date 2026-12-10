@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications"
 import Constants from "expo-constants"
+import * as Updates from "expo-updates"
 import { Platform } from "react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { getSupabaseClient } from "./supabaseClient"
@@ -7,8 +8,15 @@ import { getSupabaseClient } from "./supabaseClient"
 const CIRCLES_PREFS_KEY = "heartspirit.push.circles_prefs"
 const PUSH_SYNC_STATUS_KEY = "heartspirit.push.sync_status"
 
+/** Native update channel identifies the isolated iOS preview, even across OTA updates. */
+export function isIsolatedIosPreview(): boolean {
+  return Platform.OS === "ios" && (Updates.channel === "ios-preview" ||
+    Constants.expoConfig?.ios?.bundleIdentifier === "com.raised-vibes.heartspirit.preview")
+}
+
 /** True in dev or when EXPO_PUBLIC_INTERNAL_QA=true (internal / Play testing builds). */
 export function showPushTokenDiagnostics(): boolean {
+  if (isIsolatedIosPreview()) return true
   if (typeof __DEV__ !== "undefined" && __DEV__) return true
   const flag = process.env.EXPO_PUBLIC_INTERNAL_QA?.trim().toLowerCase()
   return flag === "true" || flag === "1"
@@ -48,6 +56,8 @@ export type PushTokenSyncResult = {
   permissionStatus?: string
   projectId?: string
   tokenPrefix?: string
+  /** Private preview token, stored only on the preview device. */
+  previewToken?: string
   userId?: string
 }
 
@@ -114,7 +124,7 @@ export async function loadPushTokenSyncSnapshot(): Promise<PushTokenSyncSnapshot
     if (!raw) return null
     const parsed = JSON.parse(raw) as PushTokenSyncResult
     let dbRegistered = false
-    if (parsed.ok && parsed.userId) {
+    if (parsed.ok && parsed.userId && !isIsolatedIosPreview()) {
       dbRegistered = await verifyPushTokenInDatabase(parsed.userId)
     }
     return { ...parsed, dbRegistered }
@@ -128,6 +138,7 @@ export async function verifyPushTokenInDatabase(
   userId: string,
   expectedToken?: string
 ): Promise<boolean> {
+  if (isIsolatedIosPreview()) return false
   const supabase = getSupabaseClient()
   if (!supabase) return false
 
@@ -522,6 +533,17 @@ export async function syncPushToken(
     return result
   }
 
+  if (isIsolatedIosPreview()) {
+    const result = buildResult({
+      ok: true, stage: "success", reason, userId: auth.userId,
+      projectId: tokenResult.projectId, permissionStatus: tokenResult.permissionStatus,
+      tokenPrefix: tokenPrefix(tokenResult.token), previewToken: tokenResult.token,
+    })
+    // Intentionally do not upsert or remove any production device tokens.
+    await persistPushSyncStatus(result)
+    return result
+  }
+
   const upsertResult = await upsertPushTokenForUser(auth.userId, tokenResult.token, options)
   const result = buildResult({
     ...upsertResult,
@@ -554,7 +576,7 @@ export async function requestNotificationPermissionAndRegister(
     if (!canAskAgain) return false
     const { status } = await Notifications.requestPermissionsAsync()
     if (status !== "granted") return false
-    await enableRemoteNotificationPrefsOnGrant()
+    if (!isIsolatedIosPreview()) await enableRemoteNotificationPrefsOnGrant()
   }
 
   const result = await syncPushToken({
@@ -573,6 +595,7 @@ export async function registerPushToken(): Promise<boolean> {
 /** Update circle reminder preferences in profiles. Saves locally as fallback. */
 export async function updateCircleReminderPrefs(weekBefore: boolean, dayBefore: boolean): Promise<boolean> {
   saveLocalPrefs({ weekBefore, dayBefore })
+  if (isIsolatedIosPreview()) return true
 
   const supabase = getSupabaseClient()
   if (!supabase) return true
@@ -597,6 +620,7 @@ export async function updateCircleReminderPrefs(weekBefore: boolean, dayBefore: 
 
 /** Turn on remote notification categories after the user newly grants OS permission. */
 export async function enableRemoteNotificationPrefsOnGrant(): Promise<boolean> {
+  if (isIsolatedIosPreview()) return true
   const supabase = getSupabaseClient()
   if (!supabase) return false
 
@@ -623,6 +647,7 @@ export async function enableRemoteNotificationPrefsOnGrant(): Promise<boolean> {
 
 /** Update practice update push preference in profiles. */
 export async function updatePracticeUpdatesPref(enabled: boolean): Promise<boolean> {
+  if (isIsolatedIosPreview()) return true
   const supabase = getSupabaseClient()
   if (!supabase) return true
 
