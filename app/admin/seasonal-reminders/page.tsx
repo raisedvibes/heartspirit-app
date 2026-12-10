@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Plus } from "lucide-react"
 import { Navigation } from "@/components/layout/navigation"
@@ -30,10 +30,37 @@ export default function AdminSeasonalRemindersPage() {
   const [initial] = useState(() => getSeasonForDate(new Date()))
   const [season, setSeason] = useState<Season>(initial.season)
   const [year, setYear] = useState<number>(initial.year)
-  // TEMPORARY: in-memory state until the admin API is connected.
   const [reminders, setReminders] = useState<SeasonalReminder[]>([])
   const [editor, setEditor] = useState<EditorState>(null)
   const [success, setSuccess] = useState<string | null>(null)
+
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const lock = useRef(false)
+  const endpoint = "/api/admin/seasonal-reminders"
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(endpoint, { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Unable to load reminders.")
+        if (!controller.signal.aborted) setReminders(data.reminders)
+      })
+      .catch((err) => { if (!controller.signal.aborted) setError(err.message || "Unable to load reminders.") })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [])
+
+  async function mutate(method: string, body: object) {
+    const res = await fetch(endpoint, {
+      method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || "Unable to save changes.")
+    return data
+  }
 
   const yearOptions = useMemo(() => {
     const years = new Set<number>([initial.year - 1, initial.year, initial.year + 1])
@@ -64,39 +91,39 @@ export default function AdminSeasonalRemindersPage() {
     setSuccess(null)
   }
 
-  const handleSave = (input: ReminderSaveInput) => {
-    const now = new Date().toISOString()
-    if (editingReminder) {
-      setReminders((prev) =>
-        prev.map((r) =>
-          r.id === editingReminder.id
-            ? { ...r, ...input, failure_reason: null, sent_at: null, updated_at: now }
-            : r
-        )
-      )
-    } else {
-      const created: SeasonalReminder = {
-        id: `temp-${crypto.randomUUID()}`,
-        season,
-        year,
-        ...input,
-        sent_at: null,
-        failure_reason: null,
-        created_at: now,
-        updated_at: now,
-      }
-      setReminders((prev) => [...prev, created])
-    }
-    setSuccess(input.status === "scheduled" ? "Reminder scheduled." : "Draft saved.")
-    setEditor(null)
+  const handleSave = async (input: ReminderSaveInput) => {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const data = await mutate(editingReminder ? "PATCH" : "POST", {
+        ...input, season, year, ...(editingReminder ? { id: editingReminder.id } : {}),
+      })
+      const saved: SeasonalReminder = data.reminder
+      setReminders(prev => editingReminder ? prev.map(r => r.id === saved.id ? saved : r) : [...prev, saved])
+      setSuccess(input.status === "scheduled" ? "Reminder scheduled." : "Draft saved.")
+      setEditor(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save reminder.")
+    } finally { lock.current = false; setBusy(false) }
   }
 
-  const handleDelete = (reminder: SeasonalReminder) => {
-    const ok = confirm(`Delete this reminder?\n\n"${reminder.message}"\n\nThis cannot be undone.`)
-    if (!ok) return
-    setReminders((prev) => prev.filter((r) => r.id !== reminder.id))
-    if (editor?.mode === "edit" && editor.id === reminder.id) setEditor(null)
-    setSuccess("Reminder deleted.")
+  const handleDelete = async (reminder: SeasonalReminder) => {
+    if (lock.current || !confirm("Delete this reminder? This cannot be undone.")) return
+    lock.current = true
+    setBusy(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      await mutate("DELETE", { id: reminder.id })
+      setReminders(prev => prev.filter(r => r.id !== reminder.id))
+      if (editor?.mode === "edit" && editor.id === reminder.id) setEditor(null)
+      setSuccess("Reminder deleted.")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete reminder.")
+    } finally { lock.current = false; setBusy(false) }
   }
 
   return (
@@ -122,6 +149,7 @@ export default function AdminSeasonalRemindersPage() {
 
           <button
             type="button"
+            disabled={busy || loading}
             onClick={() => {
               setEditor({ mode: "new" })
               setSuccess(null)
@@ -137,8 +165,7 @@ export default function AdminSeasonalRemindersPage() {
           role="note"
           className="rounded-xl border border-amber-200/30 bg-amber-200/10 px-4 py-3 text-sm leading-relaxed text-amber-100"
         >
-          <span className="font-semibold">Temporary data.</span> This section is not yet connected
-          to the backend. Reminders you create here reset when the page reloads. Nothing is sent.
+          <span className="font-semibold">Delivery not enabled.</span> Reminders are saved permanently. No notifications are sent yet.
         </div>
 
         <section aria-label="Filters" className={`${GLASS_CARD} flex flex-col gap-4 p-5 sm:p-6`}>
@@ -148,6 +175,7 @@ export default function AdminSeasonalRemindersPage() {
                 Season
               </label>
               <select
+                disabled={busy}
                 id="season-filter"
                 value={season}
                 onChange={(e) => changeFilter(e.target.value as Season, year)}
@@ -165,6 +193,7 @@ export default function AdminSeasonalRemindersPage() {
                 Year
               </label>
               <select
+                disabled={busy}
                 id="year-filter"
                 value={year}
                 onChange={(e) => changeFilter(season, Number(e.target.value))}
@@ -194,6 +223,8 @@ export default function AdminSeasonalRemindersPage() {
           </p>
         </section>
 
+        {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
+        {loading && <p role="status" className="text-sm text-white/70">Loading reminders…</p>}
         {success && (
           <p role="status" className="text-sm text-emerald-200">
             {success}
@@ -206,6 +237,7 @@ export default function AdminSeasonalRemindersPage() {
             season={season}
             year={year}
             reminder={editingReminder}
+            busy={busy}
             onSave={handleSave}
             onCancel={() => setEditor(null)}
           />
@@ -215,16 +247,17 @@ export default function AdminSeasonalRemindersPage() {
           <h2 id="season-reminders-heading" className="text-sm font-semibold text-white/90">
             {seasonName} reminders
           </h2>
-          <ReminderList
+          {!loading && <ReminderList
             reminders={seasonReminders}
             activeId={editor?.mode === "edit" ? editor.id : null}
             onEdit={(r) => {
+              if (lock.current) return
               setEditor({ mode: "edit", id: r.id })
               setSuccess(null)
               window.scrollTo({ top: 0, behavior: "smooth" })
             }}
             onDelete={handleDelete}
-          />
+          />}
         </section>
       </main>
     </div>
