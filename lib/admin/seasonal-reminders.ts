@@ -22,6 +22,7 @@ export type SeasonalReminder = {
   status: SeasonalReminderStatus
   sent_at: string | null
   failure_reason: string | null
+  delivery?: { attempted: number; accepted: number; failed: number } | null
   created_at: string
   updated_at: string
 }
@@ -32,7 +33,7 @@ export function countReminderChars(value: string): number {
 }
 
 export function isReminderEditable(status: SeasonalReminderStatus): boolean {
-  return status !== "sent" && status !== "sending"
+  return status === "draft" || status === "scheduled"
 }
 
 /* ---------- Pacific Time helpers ---------- */
