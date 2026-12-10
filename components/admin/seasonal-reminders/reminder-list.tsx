@@ -38,7 +38,9 @@ export function ReminderList({ reminders, activeId, onEdit, onDelete }: Props) {
           >
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={r.status} />
+                {r.status === "failed" && (r.delivery?.accepted ?? 0) > 0 ? (
+                  <span className="rounded-full border border-amber-200/30 bg-amber-200/10 px-2 py-0.5 text-xs text-amber-100">Partially Sent</span>
+                ) : <StatusBadge status={r.status} />}
                 <span className="text-xs text-white/65">{formatPt(r.scheduled_at)}</span>
               </div>
               <p className="text-pretty break-words text-sm leading-relaxed text-white">{r.message}</p>
@@ -51,6 +53,17 @@ export function ReminderList({ reminders, activeId, onEdit, onDelete }: Props) {
                   <span className="text-red-200/90">{r.failure_reason}</span>
                 )}
               </div>
+              {r.delivery && (
+                <div className="flex flex-col gap-1 border-t border-white/10 pt-2">
+                  <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
+                    <div><dt className="text-white/55">Attempted</dt><dd className="tabular-nums text-white">{r.delivery.attempted}</dd></div>
+                    <div><dt className="text-white/55">Accepted</dt><dd className="tabular-nums text-emerald-200">{r.delivery.accepted}</dd></div>
+                    <div><dt className="text-white/55">Failed</dt><dd className="tabular-nums text-white">{r.delivery.failed}</dd></div>
+                  </dl>
+                  <p className="text-xs text-white/50">Recorded Expo ticket results, not confirmed device delivery or reads.</p>
+                </div>
+              )}
+              {r.status === "failed" && <p className="text-xs text-white/55">Locked to prevent duplicate delivery.</p>}
             </div>
 
             {editable && (
