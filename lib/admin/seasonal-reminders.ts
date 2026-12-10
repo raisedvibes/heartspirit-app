@@ -10,7 +10,7 @@ export const SEASON_LABELS: Record<Season, string> = {
   winter: "Winter",
 }
 
-export type SeasonalReminderStatus = "draft" | "scheduled" | "sent" | "failed"
+export type SeasonalReminderStatus = "draft" | "scheduled" | "sending" | "sent" | "failed"
 
 export type SeasonalReminder = {
   id: string
@@ -32,7 +32,7 @@ export function countReminderChars(value: string): number {
 }
 
 export function isReminderEditable(status: SeasonalReminderStatus): boolean {
-  return status !== "sent"
+  return status !== "sent" && status !== "sending"
 }
 
 /* ---------- Pacific Time helpers ---------- */
@@ -77,7 +77,8 @@ export function ptLocalToUtcIso(local: string): string | null {
   let utc = wallClockAsUtc - firstOffset
   const secondOffset = ptOffsetMs(new Date(utc))
   if (secondOffset !== firstOffset) utc = wallClockAsUtc - secondOffset
-  return new Date(utc).toISOString()
+  const result = new Date(utc).toISOString()
+  return utcIsoToPtLocal(result) === local ? result : null
 }
 
 /** UTC ISO string → `YYYY-MM-DDTHH:mm` in Pacific Time, for `<input type="datetime-local" />`. */
