@@ -133,6 +133,7 @@ function RootAppShell() {
   const { session, loading, pendingPasswordRecovery } = useAuth()
   const onSeasonalReminder = useCallback((message: string) => setSeasonalMessage(message), [])
   const dismissSeasonalReminder = useCallback(() => setSeasonalMessage(null), [])
+  const finishIntro = useCallback(() => setShowIntro(false), [])
   const userId = session?.user.id
   useEffect(() => {
     if (!userId || pendingPasswordRecovery) setSeasonalMessage(null)
@@ -147,15 +148,15 @@ function RootAppShell() {
       <View style={{ flex: 1, backgroundColor: APP_SURFACE }}>
         <RootLayoutNav onSeasonalReminder={onSeasonalReminder} />
         <StatusBar style="auto" />
+        {!loading && session && !pendingPasswordRecovery && seasonalMessage ? (
+          <SeasonalReminderOverlay key={seasonalMessage} message={seasonalMessage} active={!showIntro} onDismiss={dismissSeasonalReminder} />
+        ) : null}
         {showIntro ? (
           <IntroScreen
             canReveal={!loading}
             totalDurationMs={introTotalMs}
-            onFinish={() => setShowIntro(false)}
+            onFinish={finishIntro}
           />
-        ) : null}
-        {!showIntro && !loading && session && !pendingPasswordRecovery && seasonalMessage ? (
-          <SeasonalReminderOverlay key={seasonalMessage} message={seasonalMessage} onDismiss={dismissSeasonalReminder} />
         ) : null}
       </View>
     </>
