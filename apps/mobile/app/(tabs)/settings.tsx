@@ -671,10 +671,10 @@ export default function SettingsScreen() {
                   <View style={styles.toggleRow}>
                     <View style={styles.toggleLabel}>
                       <ThemedText type="defaultSemiBold" style={styles.toggleTitle}>
-                        Practice Updates
+                        Heartspirit Updates
                       </ThemedText>
                       <ThemedText type="muted" style={styles.toggleSubtitle}>
-                        New practices and app content updates
+                        New practices, app content and seasonal reminders
                       </ThemedText>
                     </View>
                     <Switch
