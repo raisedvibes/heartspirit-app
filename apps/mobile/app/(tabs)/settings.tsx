@@ -16,6 +16,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient"
 import {
   loadCircleReminderPrefs,
   loadPushTokenSyncSnapshot,
+  isIsolatedIosPreview,
   showPushTokenDiagnostics,
   syncPushToken,
   updateCircleReminderPrefs,
@@ -54,6 +55,7 @@ export default function SettingsScreen() {
   const [pushSyncSnapshot, setPushSyncSnapshot] = useState<PushTokenSyncSnapshot | null>(null)
   const [pushSyncLoading, setPushSyncLoading] = useState(false)
   const pushDiagnosticsVisible = showPushTokenDiagnostics()
+  const isolatedPreview = isIsolatedIosPreview()
 
   const refreshOsNotificationPermission = useCallback(async () => {
     const granted = await isNotificationPermissionGranted()
@@ -671,10 +673,10 @@ export default function SettingsScreen() {
                   <View style={styles.toggleRow}>
                     <View style={styles.toggleLabel}>
                       <ThemedText type="defaultSemiBold" style={styles.toggleTitle}>
-                        Practice Updates
+                        Heartspirit Updates
                       </ThemedText>
                       <ThemedText type="muted" style={styles.toggleSubtitle}>
-                        New practices and app content updates
+                        New practices, app content and seasonal reminders
                       </ThemedText>
                     </View>
                     <Switch
@@ -699,21 +701,30 @@ export default function SettingsScreen() {
                               styles.permissionStatusText,
                               osNotifGranted &&
                               pushSyncSnapshot?.ok &&
-                              pushSyncSnapshot.dbRegistered
+                              (isolatedPreview ? !!pushSyncSnapshot.previewToken : pushSyncSnapshot.dbRegistered)
                                 ? styles.pushStatusOk
                                 : osNotifGranted
                                   ? styles.pushStatusWarn
                                   : null,
                             ]}
                           >
-                            Push token registered:{" "}
+                            {isolatedPreview ? "Private test token ready:" : "Push token registered:"}{" "}
                             {pushSyncLoading
                               ? "Checking…"
-                              : pushSyncSnapshot?.ok && pushSyncSnapshot.dbRegistered
+                              : pushSyncSnapshot?.ok && (isolatedPreview ? !!pushSyncSnapshot.previewToken : pushSyncSnapshot.dbRegistered)
                                 ? "Yes"
                                 : "No"}
                           </ThemedText>
-                          {pushSyncSnapshot?.tokenPrefix ? (
+                          {isolatedPreview && pushSyncSnapshot?.previewToken ? (
+                            <>
+                              <ThemedText type="muted" style={styles.permissionHelperText}>
+                                Private test token (press and hold to copy):
+                              </ThemedText>
+                              <ThemedText selectable type="muted" style={styles.permissionHelperText}>
+                                {pushSyncSnapshot.previewToken}
+                              </ThemedText>
+                            </>
+                          ) : !isolatedPreview && pushSyncSnapshot?.tokenPrefix ? (
                             <ThemedText type="muted" style={styles.permissionHelperText}>
                               Token: {pushSyncSnapshot.tokenPrefix}
                             </ThemedText>
@@ -729,10 +740,9 @@ export default function SettingsScreen() {
                             </ThemedText>
                           ) : null}
                           {osNotifGranted &&
-                          (!pushSyncSnapshot?.ok || !pushSyncSnapshot.dbRegistered) ? (
+                          (!pushSyncSnapshot?.ok || !(isolatedPreview ? pushSyncSnapshot.previewToken : pushSyncSnapshot.dbRegistered)) ? (
                             <ThemedText type="muted" style={styles.permissionHelperText}>
-                              System notifications are on, but this device is not registered for
-                              remote circle alerts.
+                              {isolatedPreview ? "Private test token unavailable. Sync to try again." : "System notifications are on, but this device is not registered for remote circle alerts."}
                             </ThemedText>
                           ) : null}
                         </>
