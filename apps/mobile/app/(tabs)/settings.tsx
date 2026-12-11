@@ -701,7 +701,7 @@ export default function SettingsScreen() {
                               styles.permissionStatusText,
                               osNotifGranted &&
                               pushSyncSnapshot?.ok &&
-                              pushSyncSnapshot.dbRegistered
+                              (isolatedPreview ? !!pushSyncSnapshot.previewToken : pushSyncSnapshot.dbRegistered)
                                 ? styles.pushStatusOk
                                 : osNotifGranted
                                   ? styles.pushStatusWarn
@@ -715,9 +715,18 @@ export default function SettingsScreen() {
                                 ? "Yes"
                                 : "No"}
                           </ThemedText>
-                          {pushSyncSnapshot?.tokenPrefix ? (
+                          {isolatedPreview && pushSyncSnapshot?.previewToken ? (
+                            <>
+                              <ThemedText type="muted" style={styles.permissionHelperText}>
+                                Private test token (press and hold to copy):
+                              </ThemedText>
+                              <ThemedText selectable type="muted" style={styles.permissionHelperText}>
+                                {pushSyncSnapshot.previewToken}
+                              </ThemedText>
+                            </>
+                          ) : !isolatedPreview && pushSyncSnapshot?.tokenPrefix ? (
                             <ThemedText type="muted" style={styles.permissionHelperText}>
-                              Token: {isolatedPreview ? pushSyncSnapshot.previewToken : pushSyncSnapshot.tokenPrefix}
+                              Token: {pushSyncSnapshot.tokenPrefix}
                             </ThemedText>
                           ) : null}
                           {pushSyncSnapshot?.at ? (
