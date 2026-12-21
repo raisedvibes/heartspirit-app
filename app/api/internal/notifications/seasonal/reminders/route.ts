@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { runSeasonalReminders } from "@/lib/server/notifications/seasonal"
@@ -5,9 +6,18 @@ import { runSeasonalReminders } from "@/lib/server/notifications/seasonal"
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
 
+function isSchedulerAuthorized(authorization: string | null): boolean {
+  // Supabase Vault holds the random bearer token. Vercel needs only its verifier.
+  const verifier = process.env.SEASONAL_REMINDERS_CRON_SECRET_SHA256
+  if (!verifier || !/^[a-f0-9]{64}$/.test(verifier)) return false
+  const match = authorization?.match(/^Bearer ([a-f0-9]{64})$/)
+  if (!match) return false
+  const received = createHash("sha256").update(match[1], "utf8").digest()
+  return timingSafeEqual(received, Buffer.from(verifier, "hex"))
+}
+
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isSchedulerAuthorized(req.headers.get("authorization"))) {
     return NextResponse.json({error:"Unauthorized"},{status:401})
   }
   if (process.env.VERCEL_ENV !== "production" || process.env.SEASONAL_REMINDERS_ENABLED !== "true") {
