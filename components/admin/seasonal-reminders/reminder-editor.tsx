@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import { CalendarClock, FileText, X } from "lucide-react"
+import { CalendarClock, FileText, Send, X } from "lucide-react"
 import {
   SEASON_LABELS,
   type Season,
@@ -27,11 +27,13 @@ type Props = {
   year: number
   reminder: SeasonalReminder | null
   busy: boolean
+  deliveryEnabled: boolean
+  onSendNow: (message: string) => void
   onSave: (input: ReminderSaveInput) => void
   onCancel: () => void
 }
 
-export function ReminderEditor({ season, year, reminder, busy, onSave, onCancel }: Props) {
+export function ReminderEditor({ season, year, reminder, busy, deliveryEnabled, onSendNow, onSave, onCancel }: Props) {
   const ids = useId()
   const messageId = `${ids}-message`
   const counterId = `${ids}-counter`
@@ -73,6 +75,15 @@ export function ReminderEditor({ season, year, reminder, busy, onSave, onCancel 
       }
     }
     onSave({ message: trimmed, scheduled_at: scheduledIso, status })
+  }
+
+  const sendNow = () => {
+    const trimmed = message.trim()
+    if (!trimmed) {
+      setError("Write a message before sending.")
+      return
+    }
+    onSendNow(trimmed)
   }
 
   return (
@@ -173,6 +184,15 @@ export function ReminderEditor({ season, year, reminder, busy, onSave, onCancel 
             >
               <CalendarClock className="size-4" />
               Schedule
+            </button>
+            <button
+              type="button"
+              disabled={busy || !deliveryEnabled}
+              onClick={sendNow}
+              className={`inline-flex items-center gap-2 px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50 ${GLASS_BTN}`}
+            >
+              <Send className="size-4" />
+              Send now
             </button>
           </div>
         </div>
