@@ -46,7 +46,10 @@ export async function GET() {
       }
       if (!data || data.length<500) break
     }
-    return reply({reminders:reminders.map(r=>({...r,delivery:totals.get(r.id) ?? null}))})
+    const deliveryEnabled = process.env.VERCEL_ENV === "production" &&
+      process.env.SEASONAL_REMINDERS_ENABLED === "true" &&
+      /^[a-f0-9]{64}$/.test(process.env.SEASONAL_REMINDERS_CRON_SECRET_SHA256 ?? "")
+    return reply({deliveryEnabled,reminders:reminders.map(r=>({...r,delivery:totals.get(r.id) ?? null}))})
   } catch (error) { return failure(error) }
 }
 
