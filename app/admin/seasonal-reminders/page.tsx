@@ -34,6 +34,7 @@ export default function AdminSeasonalRemindersPage() {
   const [editor, setEditor] = useState<EditorState>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
+  const [deliveryEnabled, setDeliveryEnabled] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -46,7 +47,10 @@ export default function AdminSeasonalRemindersPage() {
       .then(async (res) => {
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || "Unable to load reminders.")
-        if (!controller.signal.aborted) setReminders(data.reminders)
+        if (!controller.signal.aborted) {
+          setReminders(data.reminders)
+          setDeliveryEnabled(data.deliveryEnabled === true)
+        }
       })
       .catch((err) => { if (!controller.signal.aborted) setError(err.message || "Unable to load reminders.") })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -161,12 +165,14 @@ export default function AdminSeasonalRemindersPage() {
           </button>
         </div>
 
-        <div
-          role="note"
-          className="rounded-xl border border-amber-200/30 bg-amber-200/10 px-4 py-3 text-sm leading-relaxed text-amber-100"
-        >
-          <span className="font-semibold">Delivery not enabled.</span> Reminders are saved permanently. No notifications are sent yet.
-        </div>
+        {deliveryEnabled === false && (
+          <div
+            role="note"
+            className="rounded-xl border border-amber-200/30 bg-amber-200/10 px-4 py-3 text-sm leading-relaxed text-amber-100"
+          >
+            <span className="font-semibold">Delivery not enabled.</span> Reminders are saved permanently. No notifications are sent yet.
+          </div>
+        )}
 
         <section aria-label="Filters" className={`${GLASS_CARD} flex flex-col gap-4 p-5 sm:p-6`}>
           <div className="flex flex-wrap items-end gap-4">
