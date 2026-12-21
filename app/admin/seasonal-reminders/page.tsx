@@ -17,7 +17,7 @@ import {
   getSeasonWindow,
 } from "@/lib/admin/seasonal-reminders"
 
-type EditorState = { mode: "new" } | { mode: "edit"; id: string } | null
+type EditorState = { mode: "new"; id: string } | { mode: "edit"; id: string } | null
 
 function sortBySchedule(a: SeasonalReminder, b: SeasonalReminder) {
   if (!a.scheduled_at && !b.scheduled_at) return a.created_at.localeCompare(b.created_at)
@@ -114,6 +114,45 @@ export default function AdminSeasonalRemindersPage() {
     } finally { lock.current = false; setBusy(false) }
   }
 
+  const handleSendNow = async (message: string) => {
+    if (!editor || lock.current || deliveryEnabled !== true) return
+    if (!confirm("Send this reminder now to all eligible devices with Heartspirit Updates enabled? Any scheduled date will be replaced. This cannot be undone.")) return
+    lock.current = true
+    setBusy(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const res = await fetch(`${endpoint}/send-now`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editor.id, mode: editor.mode, season, year, message }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Unable to confirm delivery.")
+      if (data.status === "sent") {
+        setSuccess(`Reminder sent. ${data.sent} accepted by Expo.`)
+      } else {
+        setError("Delivery was unsuccessful or partial. Review the recorded status before sending another reminder.")
+      }
+    } catch (err) {
+      setError(`${err instanceof Error ? err.message : "Unable to confirm delivery."} Check the reminder list before trying again.`)
+    } finally {
+      // Never automatically retry an uncertain broadcast or leave an editable copy of it open.
+      setEditor(null)
+      try {
+        const refreshed = await fetch(endpoint, { cache: "no-store" })
+        const data = await refreshed.json()
+        if (!refreshed.ok) throw new Error("Unable to refresh reminders.")
+        setReminders(data.reminders)
+        setDeliveryEnabled(data.deliveryEnabled === true)
+      } catch {
+        setError(prev => `${prev ? prev + " " : ""}Refresh this page to verify the delivery status before sending again.`)
+        setDeliveryEnabled(null)
+      }
+      lock.current = false
+      setBusy(false)
+    }
+  }
+
   const handleDelete = async (reminder: SeasonalReminder) => {
     if (lock.current || !confirm("Delete this reminder? This cannot be undone.")) return
     lock.current = true
@@ -155,7 +194,7 @@ export default function AdminSeasonalRemindersPage() {
             type="button"
             disabled={busy || loading}
             onClick={() => {
-              setEditor({ mode: "new" })
+              setEditor({ mode: "new", id: crypto.randomUUID() })
               setSuccess(null)
             }}
             className={`inline-flex items-center gap-2 px-4 py-2 ${GLASS_BTN}`}
@@ -239,11 +278,13 @@ export default function AdminSeasonalRemindersPage() {
 
         {editor && (
           <ReminderEditor
-            key={editor.mode === "edit" ? editor.id : `new-${season}-${year}`}
+            key={editor.id}
             season={season}
             year={year}
             reminder={editingReminder}
             busy={busy}
+            deliveryEnabled={deliveryEnabled === true}
+            onSendNow={handleSendNow}
             onSave={handleSave}
             onCancel={() => setEditor(null)}
           />
